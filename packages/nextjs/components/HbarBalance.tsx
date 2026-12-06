@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AGENT_RUN_EVENT } from "~~/components/DecisionCard";
 import type { AgentBalances } from "~~/utils/agent/wallet";
 
 type BalanceResponse = AgentBalances | { error: string };
@@ -9,10 +10,15 @@ export const HbarBalance = () => {
   const [data, setData] = useState<BalanceResponse | null>(null);
 
   useEffect(() => {
-    fetch("/api/balance")
-      .then(res => res.json())
-      .then(setData)
-      .catch(() => setData({ error: "Could not reach /api/balance" }));
+    const load = () =>
+      fetch("/api/balance")
+        .then(res => res.json())
+        .then(setData)
+        .catch(() => setData({ error: "Could not reach /api/balance" }));
+    load();
+    // Refresh after a real agent run, so the new HBAR/USDC balances show up.
+    window.addEventListener(AGENT_RUN_EVENT, load);
+    return () => window.removeEventListener(AGENT_RUN_EVENT, load);
   }, []);
 
   return (
