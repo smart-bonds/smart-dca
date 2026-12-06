@@ -13,14 +13,7 @@ const Home: NextPage = () => {
       <div className="flex items-center flex-col grow">
         <div className="hedera-gradient dark:bg-none dark:bg-hedera-charcoal w-full py-16 px-5">
           <div className="flex flex-col items-center max-w-2xl mx-auto">
-            <Image
-              src="/Hedera-Icon-White.svg"
-              alt="Hedera icon"
-              width={80}
-              height={80}
-              className="mb-6 hidden dark:block"
-            />
-            <Image src="/Hedera-Icon-Dark.svg" alt="Hedera icon" width={80} height={80} className="mb-6 dark:hidden" />
+            <Image src="/logo.svg" alt="Smart DCA Agent logo" width={96} height={96} className="mb-6" priority />
             <div className="flex flex-col items-center gap-2 mb-4 text-center">
               <h1 className="text-4xl font-bold text-white m-0">Smart DCA Agent</h1>
               <p className="text-lg text-white/80 dark:text-white/60 m-0 max-w-xl">
