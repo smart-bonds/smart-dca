@@ -23,11 +23,18 @@ Solo beginner project targeting Hedera's "Smartest DeFi Agent" prize. Built on S
 - Server logic (Hedera, Groq, SaucerSwap): `packages/nextjs/app/api/` routes.
 - `app/api/balance/route.ts`: returns the agent account's testnet HBAR balance.
 - `components/HbarBalance.tsx`: shows that balance on the home page (`app/page.tsx`).
+- `utils/agent/market.ts`: real (mainnet) HBAR price from CoinGecko (free, no key, 60s cache) + 24h/7d change and daily volatility (stdev of hourly log returns × √24) with a low/medium/high label. The agent's AI step will reuse `getMarketSnapshot()`.
+- `app/api/market/route.ts` + `components/MarketCard.tsx`: show that snapshot on the home page.
+- Agent logic goes in `utils/agent/` (server-only); API routes stay thin.
 - `packages/hardhat` is the starter's Solidity package; we're not using it yet.
 
 ## Progress
 
 - [x] Step 1: project setup, .env placeholders, testnet balance on the home page.
+- [x] Step 2: HBAR price, 24h/7d change, volatility on the home page.
+- [ ] Step 3: AI decision via Groq (no buying). Then 4 limits, 5 SaucerSwap swap, 6 history, 7 schedule, 8 polish/demo.
+
+Git: Claude commits after each step the user has checked; the user pushes via VS Code Source Control.
 
 ---
 
