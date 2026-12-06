@@ -6,8 +6,9 @@ import "~~/styles/globals.css";
 import { getMetadata } from "~~/utils/scaffold-hbar/getMetadata";
 
 export const metadata = getMetadata({
-  title: "Scaffold-HBAR",
-  description: "Built with Scaffold-HBAR",
+  title: "Smart DCA Agent",
+  description:
+    "AI-guided dollar-cost averaging into HBAR on SaucerSwap (Hedera testnet), with hard safety rules enforced in code.",
 });
 
 const ScaffoldHbarApp = ({ children }: { children: React.ReactNode }) => {

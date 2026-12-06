@@ -1,78 +1,140 @@
-# Scaffold-HBAR — Blank starter
+# Smart DCA Agent
 
-Minimal Hedera dApp baseline: Next.js, Hardhat or Foundry, and Hedera networks (testnet, mainnet, local fork). No opinionated product UI — you add the app on top.
+**AI-guided dollar-cost averaging into HBAR on SaucerSwap, Hedera testnet.**
 
-CLI key: `blank` (branch `templates/blank-template`).
+Each run, the agent reads the real HBAR market, asks an AI how much to buy (`skip`, `small`, `normal` or `large`), checks that choice against hard safety rules written in code, and then swaps USDC for HBAR on SaucerSwap V2. Every check and every trade is shown on the page, with a HashScan link to the on-chain transaction.
 
-The full product guide — CLI flags, npm run vs npm, deploy, and verify — lives in [Scaffold HBAR on Hedera docs](https://docs.hedera.com/solutions/tools/scaffold-hbar/index). This README is what is specific to **this** template.
+Built for the ETHGlobal Agentic Markets hackathon (Hedera "Smartest DeFi Agent" track).
 
-## What's in this template
+**Example swap on testnet:** [1 USDC → 0.7188 HBAR](https://hashscan.io/testnet/transaction/1796540435.383013104)
 
-- Next.js App Router with wallet connect, **Debug Contracts**, and a local block explorer
-- Sample HTS contracts (`HederaToken`, `HtsTokenCreator`) so Debug Contracts has something to call
-- Hardhat and Foundry packages (the CLI can drop one)
-- Hashio RPC + Mirror Node config for Hedera testnet and mainnet
-- Package manager: npm (recommended) or npm — see `template.json`
+---
 
-Create a project from this template:
+## How one run works
 
-```bash
-npx scaffold-hbar@latest --template blank
+```text
+ CoinGecko ──► market snapshot ──► Groq AI ──► size: skip / small / normal / large
+ (real HBAR      price, 24h/7d        + reason      │
+  price)         change, volatility                 ▼
+                                         Safety rules (plain code, not AI)
+ Hedera mirror node ──► balances, ──────►  7 checks, each shown as ✓ / ~ / ✗
+                        USDC spent           │
+                        in last 24h          ▼ amount in USDC (or no buy)
+                                         SaucerSwap V2 (testnet)
+                                           quote → approve exact amount →
+                                           free simulation → swap + unwrap
+                                             │
+                                             ▼
+                                   HBAR in the agent wallet + HashScan link
 ```
 
-The CLI also asks for Solidity framework, network, and package manager — frontend is Next.js, this template's only option.
+The page has two buttons:
 
-## Work from this repository
+- **Preview (no buy):** runs everything except the swap. Nothing changes on-chain.
+- **Run now:** the real thing, after a confirmation prompt.
 
-This branch uses npm run workspaces, so clone-and-run needs npm. Apps created with the CLI can use npm (default) or npm; see the [docs](https://docs.hedera.com/solutions/tools/scaffold-hbar/index).
+## What makes it smart, and safe
 
-### Prerequisites
+**The AI suggests; code decides.** The AI ([Groq](https://groq.com), `openai/gpt-oss-120b`) only picks one of four words, with a short reason that cites the numbers it used. It has to answer in a fixed JSON format, and the code checks that answer. If anything goes wrong (no key, error, timeout, odd answer), the agent skips.
 
-- [Node.js](https://nodejs.org/) ≥ 22.23.4 and < 23 (see `.nvmrc`)
-- [Git](https://git-scm.com/) with `user.name` and `user.email` configured
-- [npm](https://www.npmjs.com/) (default; required if you clone this repo) or npm run if you scaffolded with the CLI. For npm, install via Corepack:
-  ```bash
-  corepack enable && corepack prepare npm@stable --activate
-  ```
-- **If using Foundry:** [Foundry](https://book.getfoundry.sh/getting-started/installation) (`forge`, `cast`, `anvil`)
+**Safety rules, enforced in code and shown on the page:**
 
-### Quick start
+| # | Rule | Setting |
+| --- | --- | --- |
+| 1 | AI size → amount | skip = 0, small = 1, normal = 2, large = 4 USDC |
+| 2 | Valid data | wallet and history numbers must make sense, or no buy |
+| 3 | HBAR for fees | keep at least 5 HBAR |
+| 4 | Per-buy maximum | 4 USDC |
+| 5 | 24-hour limit | 10 USDC in any rolling 24 hours |
+| 6 | USDC in wallet | can't spend more than the wallet holds |
+| 7 | Minimum buy | 0.5 USDC |
+
+Every run shows all 7 checks: passed (✓), amount cut to fit (~), blocked (✗), or not checked because an earlier rule already blocked the buy (–). The "Safety rules" panel reads these numbers straight from the code that enforces them, so the page and the code can't disagree.
+
+**Trade protections:**
+
+- **24-hour limit read from the ledger:** the agent sums every USDC outflow from its account in the last 24 hours using the Hedera mirror node. Restarting the app doesn't reset it.
+- **Key check:** before any swap, the agent compares its private key's public key with the account's key on the ledger. This is free.
+- **Exact approval:** the SaucerSwap router may spend exactly the buy amount, no more.
+- **Free simulation:** every swap is dry-run on the mirror node before it's sent. If it would fail, it's cancelled before any gas is spent, and the reason is shown.
+- **Slippage guard:** the swap reverts if it would return more than 1% less HBAR than quoted.
+- **One run at a time:** an in-process lock blocks double clicks and overlapping runs.
+
+## Hedera features used
+
+- **Hiero/Hedera JavaScript SDK** (`@hiero-ledger/sdk`): `AccountAllowanceApproveTransaction` (token allowance), `ContractExecuteTransaction` (SaucerSwap router), `MirrorNodeAccountBalanceQuery`.
+- **Hedera Token Service:** USDC is an HTS token. It needs token association and an allowance to the router.
+- **Hedera mirror node REST API:** balances, 24-hour spending history, contract results and fees, plus `contracts/call` for the free quote and swap simulation.
+- **SaucerSwap V2** (Hedera's main DEX): QuoterV2 and SwapRouter (`exactInput` + `unwrapWHBAR` in one `multicall`).
+- **HashScan:** a link for every trade.
+
+## Run it locally
+
+**You need:**
+
+- Node.js 22 (see `.nvmrc`) and npm.
+- A Hedera **testnet** account with an **ECDSA** key, from [portal.hedera.com](https://portal.hedera.com). The faucet gives you testnet HBAR.
+- A free [Groq API key](https://console.groq.com).
+- Some testnet **USDC (`0.0.5449`)** on that account (see below).
+
+**Steps:**
 
 ```bash
 npm install
-
-# Terminal 1: local Hedera-forked node
-npm run hardhat:chain
-
-# Terminal 2: deploy to that node (8545)
-npm run hardhat:deploy --network localhost
-
-# Terminal 3: Next.js app
-npm run next:start
+cp packages/nextjs/.env.example packages/nextjs/.env   # then fill in the three agent values
+npm run next:dev                                       # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) and use the **Debug Contracts** page.
+**Getting testnet USDC:** import the account into a wallet such as [HashPack](https://www.hashpack.app) (switch it to testnet). Then, on [testnet.saucerswap.finance](https://testnet.saucerswap.finance/swap), swap some HBAR for the token with ID **`0.0.5449`**. Pick it by ID: anyone can create a testnet token named "USDC". Approve the token association if asked.
 
-Frontend only (no local chain):
+Then open the page and click **Preview** first. It shows the AI's choice and all safety checks without trading.
 
-```bash
-npm install
-npm run next:dev
-```
+## Configuration
 
-`npm run hardhat:deploy` without `--network localhost` targets the in-process `hardhat` network, not the long-running fork. Local Hardhat and Foundry workflows are in [`packages/hardhat/README.md`](packages/hardhat/README.md) and [`packages/foundry/README.md`](packages/foundry/README.md). Deploy and verify on testnet/mainnet: [Hedera docs](https://docs.hedera.com/solutions/tools/scaffold-hbar/index#deploying-to-testnet).
+| What | Where | Value |
+| --- | --- | --- |
+| Safety rules | `packages/nextjs/utils/agent/limits.ts` | see table above |
+| Pay token (USDC) | `utils/agent/config.ts` | `0.0.5449` (6 decimals) |
+| SaucerSwap V2 SwapRouter / QuoterV2 | `utils/agent/config.ts` | `0.0.1414040` / `0.0.1390002` |
+| WHBAR / USDC–HBAR pool | `utils/agent/config.ts` | `0.0.15058` / `0.0.9283328` (0.30% fee) |
+| Slippage, deadline, gas | `utils/agent/config.ts` | 1%, 120 s, 1.2M gas |
+| AI model and prompt | `utils/agent/decide.ts` | `openai/gpt-oss-120b` |
 
-## Project layout
+## Code map
 
-- **packages/hardhat** — Hardhat config, contracts, `deploy/` scripts, tests
-- **packages/foundry** — Forge config, contracts, `script/` deploy scripts, tests
-- **packages/nextjs** — Next.js app, RainbowKit, wagmi, scaffold config
+All agent logic is server-side, in `packages/nextjs/utils/agent/`:
 
-Network and RPC URLs are in `packages/hardhat/hardhat.config.ts` and `packages/foundry/foundry.toml` respectively.
+| File | Job |
+| --- | --- |
+| `market.ts` | HBAR price history from CoinGecko → price, 24h/7d change, daily volatility (low/medium/high) |
+| `decide.ts` | Groq call with strict JSON output; validates the answer, falls back to `skip` |
+| `limits.ts` | The safety rules: a pure function that returns the amount plus a 7-item checklist |
+| `wallet.ts` | Balances, the account's EVM address, USDC spent in the last 24h (mirror node) |
+| `swap.ts` | Key check, quote, approval, simulation, swap, and reading the result |
+| `run.ts` | One full run: market → AI → rules → swap, with a lock |
 
-## Links
+The API routes (`app/api/…`) are thin wrappers: `balance`, `market`, `decide` (Preview), `run` (real run).
 
-- [Scaffold HBAR docs](https://docs.hedera.com/solutions/tools/scaffold-hbar/index)
-- [scaffold-hbar](https://github.com/hedera-dev/create-scaffold-hbar) — CLI
-- [Hedera Portal faucet](https://portal.hedera.com/faucet)
-- [HashScan](https://hashscan.io/)
+## Testnet notes
+
+- **Testnet prices are made up.** The AI decides from the real HBAR price (CoinGecko), but the swap happens at the testnet pool's price, which is set by whoever added liquidity. On testnet, 1 USDC buys about 0.7 HBAR, compared with about 20 at real prices.
+- **Fees are large next to small test buys.** One run costs about 2.6 HBAR in Hedera fees: about 1 HBAR for the approval and about 1.6 for the swap, which uses about 0.9M gas.
+
+## Not built yet (honest list)
+
+- **A schedule.** Runs are triggered with "Run now". A timer or cron job calling the same `runAgent()` is the next step.
+- **Run history on the page.** Past trades are on HashScan and are counted by the 24-hour limit, but the page shows only the latest run.
+- **Fee-aware sizing.** Let the agent account for fees, for example by preferring fewer, larger buys.
+- **Public audit log.** Post each decision (market data, AI reason, rule checks, transaction) to the Hedera Consensus Service.
+
+## Deploying publicly: read first
+
+This app is meant to run on your own machine. Before putting it on a public URL:
+
+- **Protect `/api/run`.** Today, anyone who can open the page can trigger a real run. The 24-hour limit caps the damage, but add a secret check before deploying.
+- Store `HEDERA_PRIVATE_KEY` and `GROQ_API_KEY` in the host's secret settings, never in the repository.
+- Use a dedicated testnet account holding only what the agent may spend.
+
+## Credits
+
+Built on [Scaffold-HBAR](https://github.com/hedera-dev/scaffold-hbar) (MIT, see `LICENCE`). Market data from [CoinGecko](https://www.coingecko.com), AI by [Groq](https://groq.com), swaps on [SaucerSwap](https://www.saucerswap.finance) testnet.
