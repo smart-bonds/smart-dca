@@ -25,7 +25,7 @@ Package-prefixed scripts for package-specific work. Keep only truly cross-worksp
 ```bash
 # Local chain + deploy + frontend (separate terminals)
 npm run hardhat:chain    # Hedera-forked Hardhat node on 8545
-npm run hardhat:deploy --network localhost
+npm run hardhat:deploy -- --network localhost
 npm run foundry:chain    # Anvil from the Foundry package
 npm run foundry:deploy
 npm run next:start       # http://localhost:3000
@@ -41,8 +41,8 @@ npm run hardhat:compile
 npm run foundry:compile
 
 # Live networks
-npm run hardhat:deploy --network hederaTestnet   # or hederaMainnet
-npm run foundry:deploy --network hedera_testnet  # or hedera_mainnet
+npm run hardhat:deploy -- --network hederaTestnet   # or hederaMainnet
+npm run foundry:deploy -- --network hedera_testnet  # or hedera_mainnet
 npm run hardhat:verify -- HederaToken testnet [0xAddress]
 npm run foundry:verify:testnet
 
@@ -62,7 +62,7 @@ npm run hardhat:account
 - Deploy scripts: `packages/hardhat/deploy/`
 - Tests: `packages/hardhat/test/`
 - Config: `packages/hardhat/hardhat.config.ts`
-- Tagged deploy: if `deployHederaToken.tags = ["HederaToken"]`, run `npm run hardhat:deploy --tags HederaToken`
+- Tagged deploy: if `deployHederaToken.tags = ["HederaToken"]`, run `npm run hardhat:deploy -- --tags HederaToken`
 
 ### Foundry
 
@@ -70,7 +70,7 @@ npm run hardhat:account
 - Deploy scripts: `packages/foundry/script/` (`Deploy.s.sol`, `DeployHederaToken.s.sol`, `DeployHtsTokenCreator.s.sol`)
 - Tests: `packages/foundry/test/`
 - Config: `packages/foundry/foundry.toml`
-- One contract: `npm run foundry:deploy --file DeployHederaToken.s.sol`
+- One contract: `npm run foundry:deploy -- --file DeployHederaToken.s.sol`
 
 ### After deploy
 
