@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { AgentBalances } from "~~/utils/agent/wallet";
 
-type BalanceResponse = { accountId: string; hbar: number } | { error: string };
+type BalanceResponse = AgentBalances | { error: string };
 
 export const HbarBalance = () => {
   const [data, setData] = useState<BalanceResponse | null>(null);
@@ -25,6 +26,14 @@ export const HbarBalance = () => {
         <>
           <p className="text-3xl font-bold m-0">
             {data.hbar.toLocaleString(undefined, { maximumFractionDigits: 4 })} ℏ
+          </p>
+          <p className="text-lg font-semibold m-0">
+            {data.usdc.toLocaleString(undefined, { maximumFractionDigits: 2 })} USDC
+            {data.usdcAssociated ? null : (
+              <span className="block text-xs font-normal text-base-content/60">
+                USDC not enabled on this account yet (token association needed)
+              </span>
+            )}
           </p>
           <a
             href={`https://hashscan.io/testnet/account/${data.accountId}`}

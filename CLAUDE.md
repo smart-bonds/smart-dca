@@ -27,17 +27,31 @@ Solo beginner project targeting Hedera's "Smartest DeFi Agent" prize. Built on S
 - `app/api/market/route.ts` + `components/MarketCard.tsx`: show that snapshot on the home page.
 - `utils/agent/decide.ts`: sends the snapshot to Groq (`openai/gpt-oss-120b`, OpenAI-compatible chat completions, strict `json_schema` → `{ size, reason }`). Validates the answer; any failure (no key, error, timeout, bad shape) falls back to `skip`. Groq's docs site blocks automated fetches: verify API changes by calling the API itself.
 - `app/api/decide/route.ts` (POST) + `components/DecisionCard.tsx`: "Ask the AI" button showing size + reason.
+- `utils/agent/config.ts`: on-chain IDs. Pay token = SaucerSwap testnet USDC `0.0.5449` (6 dec). Identify tokens by ID only: testnet token names are free text and some are spam/misleading.
+- `utils/agent/limits.ts`: `applyLimits(aiSize, { usdcBalance, hbarBalance, spentLast24hUsdc })`, a pure function. User-chosen: small/normal/large = 1/2/4 USDC, 10 USDC per rolling 24h, no cooldown. Also: max 4 USDC per buy, min buy 0.5 USDC, keep ≥5 HBAR for fees. Amounts floor to cents.
+- `utils/agent/wallet.ts`: agent HBAR (SDK mirror query) + USDC (mirror REST) balances; `/api/balance` uses it.
+- `/api/decide` = dry run: market → AI → limits. `spentLast24hUsdc` is hard-coded 0 until history exists (step 6 TODO).
+- SaucerSwap testnet: public API `https://test-api.saucerswap.finance` (no key). V2 SwapRouter `0.0.1414040`, WHBAR `0.0.15058`, HBAR/USDC pool `0.0.9283328` (fee 3000). Testnet pool price is fake (~2.38 USDC per HBAR vs ~$0.05 real); AI uses real CoinGecko price.
 - Agent logic goes in `utils/agent/` (server-only); API routes stay thin.
 - `packages/hardhat` is the starter's Solidity package; we're not using it yet.
+
+## Dev server
+
+The user runs their own `npm run next:dev` (often on port 3001). Don't start a second one: two servers share `.next` and corrupt it (MODULE_NOT_FOUND errors). Test against the user's server; find its port with `Get-NetTCPConnection -State Listen`.
 
 ## Progress
 
 - [x] Step 1: project setup, .env placeholders, testnet balance on the home page.
 - [x] Step 2: HBAR price, 24h/7d change, volatility on the home page.
 - [x] Step 3: AI decision via Groq (no buying).
-- [ ] Step 4: hard limits. Then 5 SaucerSwap swap, 6 history, 7 schedule, 8 polish/demo.
+- [x] Step 4: hard limits (dry run shows AI size → capped USDC amount).
+- [ ] Step 5: SaucerSwap swap (USDC → HBAR). Needs: USDC association + some USDC on the agent account. Then 6 history, 7 schedule, 8 polish/demo.
 
 Git: Claude commits after each step the user has checked; the user pushes via VS Code Source Control.
+
+## Polish backlog (step 8)
+
+- **AI ignores our volatility label.** On 2026-12-06 the AI called ±7.3% daily volatility "moderate" while `market.ts` labels anything ≥6% "high"; the decision was still sensible. Fix in `decide.ts`: spell out the low/medium/high thresholds in the system prompt and tell the AI to use our label as given.
 
 ---
 
