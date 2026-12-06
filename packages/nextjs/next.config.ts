@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname, "../.."),
   reactStrictMode: true,
   devIndicators: false,
+  // The Hedera SDK uses gRPC; load it from node_modules on the server instead of bundling it.
+  serverExternalPackages: ["@hiero-ledger/sdk"],
   typescript: {
     ignoreBuildErrors: process.env.NEXT_PUBLIC_IGNORE_BUILD_ERROR === "true",
   },
