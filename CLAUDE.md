@@ -25,6 +25,8 @@ Solo beginner project targeting Hedera's "Smartest DeFi Agent" prize. Built on S
 - `components/HbarBalance.tsx`: shows that balance on the home page (`app/page.tsx`).
 - `utils/agent/market.ts`: real (mainnet) HBAR price from CoinGecko (free, no key, 60s cache) + 24h/7d change and daily volatility (stdev of hourly log returns × √24) with a low/medium/high label. The agent's AI step will reuse `getMarketSnapshot()`.
 - `app/api/market/route.ts` + `components/MarketCard.tsx`: show that snapshot on the home page.
+- `utils/agent/decide.ts`: sends the snapshot to Groq (`openai/gpt-oss-120b`, OpenAI-compatible chat completions, strict `json_schema` → `{ size, reason }`). Validates the answer; any failure (no key, error, timeout, bad shape) falls back to `skip`. Groq's docs site blocks automated fetches: verify API changes by calling the API itself.
+- `app/api/decide/route.ts` (POST) + `components/DecisionCard.tsx`: "Ask the AI" button showing size + reason.
 - Agent logic goes in `utils/agent/` (server-only); API routes stay thin.
 - `packages/hardhat` is the starter's Solidity package; we're not using it yet.
 
@@ -32,7 +34,8 @@ Solo beginner project targeting Hedera's "Smartest DeFi Agent" prize. Built on S
 
 - [x] Step 1: project setup, .env placeholders, testnet balance on the home page.
 - [x] Step 2: HBAR price, 24h/7d change, volatility on the home page.
-- [ ] Step 3: AI decision via Groq (no buying). Then 4 limits, 5 SaucerSwap swap, 6 history, 7 schedule, 8 polish/demo.
+- [x] Step 3: AI decision via Groq (no buying).
+- [ ] Step 4: hard limits. Then 5 SaucerSwap swap, 6 history, 7 schedule, 8 polish/demo.
 
 Git: Claude commits after each step the user has checked; the user pushes via VS Code Source Control.
 

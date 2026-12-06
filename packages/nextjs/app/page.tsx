@@ -5,6 +5,7 @@ import Link from "next/link";
 import { HederaPortalFaucet } from "@scaffold-hbar-ui/components";
 import type { NextPage } from "next";
 import { BugAntIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import { DecisionCard } from "~~/components/DecisionCard";
 import { HbarBalance } from "~~/components/HbarBalance";
 import { MarketCard } from "~~/components/MarketCard";
 
@@ -55,6 +56,9 @@ const Home: NextPage = () => {
             <div className="bg-base-100 rounded-2xl shadow-lg p-8">
               <HbarBalance />
             </div>
+          </div>
+          <div className="bg-base-100 rounded-2xl shadow-lg p-8 mt-6">
+            <DecisionCard />
           </div>
         </div>
 
