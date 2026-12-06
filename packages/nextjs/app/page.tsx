@@ -8,6 +8,7 @@ import { BugAntIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { DecisionCard } from "~~/components/DecisionCard";
 import { HbarBalance } from "~~/components/HbarBalance";
 import { MarketCard } from "~~/components/MarketCard";
+import { RulesPanel } from "~~/components/RulesPanel";
 
 const Home: NextPage = () => {
   return (
@@ -57,8 +58,13 @@ const Home: NextPage = () => {
               <HbarBalance />
             </div>
           </div>
-          <div className="bg-base-100 rounded-2xl shadow-lg p-8 mt-6">
-            <DecisionCard />
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-6 mt-6">
+            <div className="bg-base-100 rounded-2xl shadow-lg p-8 md:col-span-3">
+              <DecisionCard />
+            </div>
+            <div className="bg-base-100 rounded-2xl shadow-lg p-8 md:col-span-2">
+              <RulesPanel />
+            </div>
           </div>
         </div>
 

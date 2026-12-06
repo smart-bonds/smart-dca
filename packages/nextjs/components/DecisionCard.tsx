@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { BuySize, Decision } from "~~/utils/agent/decide";
-import type { BuyPlan } from "~~/utils/agent/limits";
+import type { BuyPlan, CheckStatus } from "~~/utils/agent/limits";
 import type { MarketSnapshot } from "~~/utils/agent/market";
 
 type DecideResponse = { market: MarketSnapshot; decision: Decision; plan: BuyPlan } | { error: string };
@@ -12,6 +12,13 @@ const SIZE_BADGE: Record<BuySize, string> = {
   small: "badge-info",
   normal: "badge-primary",
   large: "badge-success",
+};
+
+const STATUS_STYLE: Record<CheckStatus, { icon: string; color: string }> = {
+  pass: { icon: "✓", color: "text-success" },
+  adjusted: { icon: "~", color: "text-warning" },
+  fail: { icon: "✗", color: "text-error" },
+  not_checked: { icon: "–", color: "text-base-content/50" },
 };
 
 export const DecisionCard = () => {
@@ -58,15 +65,18 @@ export const DecisionCard = () => {
           <p className={`text-2xl font-bold m-0 ${result.plan.amountUsdc > 0 ? "text-success" : ""}`}>
             {result.plan.amountUsdc > 0 ? `Would buy with ${result.plan.amountUsdc} USDC` : "No buy"}
           </p>
-          {result.plan.notes.length > 0 ? (
-            <ul className="text-sm text-base-content/70 m-0 p-0 list-none">
-              {result.plan.notes.map(note => (
-                <li key={note}>{note}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-base-content/70 m-0">All limits passed.</p>
-          )}
+          <ul className="text-sm m-0 p-0 list-none text-left w-full max-w-md flex flex-col gap-1">
+            {result.plan.checks.map(check => (
+              <li key={check.id} className={`flex gap-2 ${check.status === "not_checked" ? "opacity-50" : ""}`}>
+                <span className={`font-bold w-4 shrink-0 text-center ${STATUS_STYLE[check.status].color}`}>
+                  {STATUS_STYLE[check.status].icon}
+                </span>
+                <span>
+                  <span className="font-semibold">{check.name}:</span> {check.detail}
+                </span>
+              </li>
+            ))}
+          </ul>
 
           <p className="text-xs text-base-content/50 m-0">
             {result.decision.source === "ai" ? `Decided by ${result.decision.model}` : "Fallback: AI unavailable"} · at
